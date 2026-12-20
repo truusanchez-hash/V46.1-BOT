@@ -7,21 +7,53 @@ MIN_QUOTE_VOLUME=3000000
 MAX_SYMBOLS=0
 # Monedas a excluir, separadas por coma
 EXCLUDE_SYMBOLS=
-# 1m 3m 5m 15m 30m 1h 2h 4h 6h 8h 12h 1d  (con muchas monedas usa 15m o mas)
-TIMEFRAME=15m
+# 1m 3m 5m 15m 30m 1h 2h 4h 6h 8h 12h 1d  (Sniper esta pensado para 3m)
+TIMEFRAME=3m
 # Velas de precalentamiento (250-1400)
-HISTORY_BARS=400
+HISTORY_BARS=600
 # binance (WebSocket) o bingx (sondeo). Si Binance bloquea la region, cambia solo a BingX
 DATA_SOURCE=binance
 # futures o spot
 BINANCE_MARKET=futures
 LOG_LEVEL=INFO
 
+# ===== ESTRATEGIA =====
+# sniper = V46 SNIPER 3m LITE (tu Pine). v46 = motor antiguo de eventos/confluencia
+STRATEGY=sniper
+# Sesgo de temporalidad superior y umbrales (valores por defecto = los del Pine)
+SNIPER_HTF=15m
+SNIPER_MIN_SCORE=70
+SNIPER_MIN_ADX=18
+# Si quieres MAS señales: baja SNIPER_MIN_SCORE a 60 o pon SNIPER_REQUIRE_HTF=false (mas ruido)
+# SNIPER_REQUIRE_HTF=true
+# SNIPER_TRIGGER_WINDOW=3
+# SNIPER_VOL_MIN_REL=1.0
+# SNIPER_MIN_PRESSURE=0.10
+# SNIPER_MAX_EXT=1.5
+# SNIPER_TP1R=1.5
+# SNIPER_TP2R=3.0
+# Filtro de comisiones: descarta señales cuyo SL es tan corto que las comisiones (ida y vuelta, FEE_PCT) se comen
+# mas de X veces el riesgo. 0.30 = el riesgo debe ser >= ~0.33% del precio. 0 = desactivado (como el Pine)
+SNIPER_MAX_FEE_R=0.30
+# SNIPER_MAX_BARS=60
+# Porcentaje de la posicion que se cierra en TP1 (el resto va a TP2 con SL en break-even)
+TP1_PCT=50
+# Mensaje de "bot vivo" cada N minutos con motivos de bloqueo (0 = desactivado)
+HEARTBEAT_MIN=60
+# Maximo de señales por vela (se envian las de mayor puntuacion; 0 = sin limite)
+MAX_SIGNALS_PER_BAR=8
+# Avisar tambien cuando una señal llega a TP1, TP2, SL o expira (true/false)
+NOTIFY_RESULTS=false
+# Enlace al grafico de TradingView en cada señal
+TV_LINK=true
+# Cada cuantas horas se buscan monedas recien listadas (0 = nunca)
+UNIVERSE_REFRESH_H=6
+
 # ===== TELEGRAM =====
 TELEGRAM_BOT_TOKEN=
 # Si esta vacio: escribe /start a tu bot y te dira tu chat_id
 TELEGRAM_CHAT_ID=
-# Triggers (solo eventos que disparan operaciones), All, Off, categoria
+# (Solo estrategia v46) Triggers (solo eventos que disparan operaciones), All, Off, categoria
 # (Structure, Liquidity, Moving Averages, Divergence, MACD, ADX and DMI) o nombre exacto de evento. Se pueden combinar con coma.
 ALERT_SELECTION=Triggers
 SEND_STARTUP_MESSAGE=true
@@ -45,7 +77,7 @@ SL_ATR_MULT=1.5
 RR=2.0
 MAX_MARGIN_PCT=30
 MAX_OPEN_POSITIONS=3
-MAX_DAILY_TRADES=10
+MAX_DAILY_TRADES=20
 COOLDOWN_BARS=8
 MIN_CONFLUENCE_LONG=60
 MIN_CONFLUENCE_SHORT=40

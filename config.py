@@ -59,8 +59,8 @@ def _list(k, d):
 @dataclass
 class Config:
     symbols: list = field(default_factory=lambda: ["ALL"])
-    timeframe: str = "15m"
-    history_bars: int = 400
+    timeframe: str = "3m"
+    history_bars: int = 600
     data_source: str = "binance"
     binance_market: str = "futures"
     min_quote_volume: float = 3_000_000
@@ -96,6 +96,15 @@ class Config:
     long_triggers: list = field(default_factory=lambda: list(DEFAULT_LONG))
     short_triggers: list = field(default_factory=lambda: list(DEFAULT_SHORT))
     params: dict = field(default_factory=dict)
+    strategy: str = "sniper"
+    sniper: dict = field(default_factory=dict)
+    tp1_pct: float = 50.0
+    heartbeat_min: int = 60
+    signals_per_bar: int = 8
+    signal_window_s: float = 3.0
+    notify_results: bool = False
+    tv_link: bool = True
+    universe_refresh_h: float = 6.0
 
     @property
     def bar_ms(self):
@@ -106,10 +115,10 @@ def load() -> Config:
     c = Config()
     syms = _list("SYMBOLS", ["ALL"])
     c.symbols = ["ALL"] if any(s.upper() == "ALL" for s in syms) else [s.upper().replace("-", "") for s in syms]
-    c.timeframe = _s("TIMEFRAME", "15m")
+    c.timeframe = _s("TIMEFRAME", "3m")
     if c.timeframe not in TF_MS:
         raise SystemExit(f"TIMEFRAME inválido: {c.timeframe}. Usa uno de {list(TF_MS)}")
-    c.history_bars = max(250, min(_i("HISTORY_BARS", 400), 1400))
+    c.history_bars = max(250, min(_i("HISTORY_BARS", 600), 1400))
     c.data_source = _s("DATA_SOURCE", "binance").lower()
     c.binance_market = _s("BINANCE_MARKET", "futures").lower()
     c.min_quote_volume = _f("MIN_QUOTE_VOLUME", 3_000_000)
@@ -146,4 +155,34 @@ def load() -> Config:
         c.params = json.loads(_s("V46_PARAMS", "{}"))
     except json.JSONDecodeError:
         c.params = {}
+    c.strategy = _s("STRATEGY", "sniper").lower()
+    c.tp1_pct = _f("TP1_PCT", 50)
+    c.heartbeat_min = _i("HEARTBEAT_MIN", 60)
+    c.signals_per_bar = _i("MAX_SIGNALS_PER_BAR", 8)
+    c.signal_window_s = _f("SIGNAL_WINDOW_S", 3.0)
+    c.notify_results = _b("NOTIFY_RESULTS", False)
+    c.tv_link = _b("TV_LINK", True)
+    c.universe_refresh_h = _f("UNIVERSE_REFRESH_H", 6.0)
+    sn = {}
+    for key, env, conv in (("htf", "SNIPER_HTF", str), ("min_score", "SNIPER_MIN_SCORE", float),
+                           ("min_adx", "SNIPER_MIN_ADX", float), ("trigger_window", "SNIPER_TRIGGER_WINDOW", int),
+                           ("vol_min_rel", "SNIPER_VOL_MIN_REL", float),
+                           ("vol_min_pressure", "SNIPER_MIN_PRESSURE", float),
+                           ("max_extension", "SNIPER_MAX_EXT", float), ("tp1_r", "SNIPER_TP1R", float),
+                           ("tp2_r", "SNIPER_TP2R", float), ("max_fee_r", "SNIPER_MAX_FEE_R", float),
+                           ("max_bars", "SNIPER_MAX_BARS", int)):
+        if _s(env):
+            try:
+                sn[key] = conv(_s(env))
+            except ValueError:
+                pass
+    for key, env in (("require_htf", "SNIPER_REQUIRE_HTF"), ("require_ema", "SNIPER_REQUIRE_EMA"),
+                     ("vol_require_pressure", "SNIPER_REQUIRE_PRESSURE"), ("ema_cross_trigger", "SNIPER_EMA_CROSS")):
+        if _s(env):
+            sn[key] = _b(env, True)
+    try:
+        sn.update(json.loads(_s("SNIPER_PARAMS", "{}")))
+    except json.JSONDecodeError:
+        pass
+    c.sniper = sn
     return c
